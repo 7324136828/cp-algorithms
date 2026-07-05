@@ -1,0 +1,62 @@
+Lattice points inside non-lattice polygon
+
+For lattice polygons there is Pick’s formula to enumerate the lattice points inside the polygon. What about polygons with arbitrary vertices?
+
+Let’s process each of the polygon’s edges individually, and after that we may sum up the amounts of lattice points under each edge considering its orientations to choose a sign (like in calculating the area of a polygon using trapezoids).
+
+First of all we should note that if current edge has endpoints in A = (x₁; y₁) and B = (x₂; y₂) then it can be represented as a linear function:
+
+$$y=y_1+(y_2-y_1) \cdot \dfrac{x-x_1}{x_2-x_1}=\left(\dfrac{y_2-y_1}{x_2-x_1}\right)\cdot x + \left(\dfrac{y_1x_2-x_1y_2}{x_2-x_1}\right)$$
+
+$$y = k \cdot x + b,~k = \dfrac{y_2-y_1}{x_2-x_1},~b = \dfrac{y_1x_2-x_1y_2}{x_2-x_1}$$
+
+Now we will perform a substitution x = x^(′) + ⌈x₁⌉ so that b^(′) = b + k ⋅ ⌈x₁⌉. This allows us to work with x₁^(′) = 0 and x₂^(′) = x₂ − ⌈x₁⌉. Let’s denote n = ⌊x₂^(′)⌋.
+
+We will not sum up points at x = n and on y = 0 for the integrity of the algorithm. They may be added manually afterwards. Thus we have to sum up $\sum\limits_{x'=0}^{n - 1} \lfloor k' \cdot x' + b'\rfloor$. We also assume that k^(′) ≥ 0 and b^(′) ≥ 0. Otherwise one should substitute x^(′) = −t and add ⌈|b^(′)|⌉ to b^(′).
+
+Let’s discuss how we can evaluate a sum $\sum\limits_{x=0}^{n - 1} \lfloor k \cdot x + b\rfloor$. We have two cases:
+
+- k ≥ 1 or b ≥ 1.
+
+  Then we should start with summing up points below y = ⌊k⌋ ⋅ x + ⌊b⌋. Their amount equals to
+
+  [ _{x=0}^{n - 1} k x + b =. ]
+
+  Now we are interested only in points (x; y) such that ⌊k⌋ ⋅ x + ⌊b⌋ < y ≤ k ⋅ x + b. This amount is the same as the number of points such that 0 < y ≤ (k − ⌊k⌋) ⋅ x + (b − ⌊b⌋). So we reduced our problem to k^(′) = k − ⌊k⌋, b^(′) = b − ⌊b⌋ and both k^(′) and b^(′) less than 1 now. Here is a picture, we just summed up blue points and subtracted the blue linear function from the black one to reduce problem to smaller values for k and b:
+
+- k < 1 and b < 1.
+
+  If ⌊k ⋅ n + b⌋ equals 0, we can safely return 0. If this is not the case, we can say that there are no lattice points such that x < 0 and 0 < y ≤ k ⋅ x + b. That means that we will have the same answer if we consider new reference system in which O^(′) = (n; ⌊k ⋅ n + b⌋), axis x^(′) is directed down and axis y^(′) is directed to the left. For this reference system we are interested in lattice points on the set
+
+  [ {(x;y)_(|)0 x < k n + b,~ 0 < y } ]
+
+  which returns us back to the case k > 1. You can see new reference point O^(′) and axes X^(′) and Y^(′) in the picture below:
+
+  As you see, in new reference system linear function will have coefficient $\tfrac 1 k$ and its zero will be in the point ⌊k ⋅ n + b⌋ − (k ⋅ n + b) which makes formula above correct.
+
+Complexity analysis
+
+We have to count at most $\dfrac{(k(n-1)+2b)n}{2}$ points. Among them we will count $\dfrac{\lfloor k \rfloor (n-1)+2\lfloor b \rfloor}{2}$ on the very first step. We may consider that b is negligibly small because we can start with making it less than 1. In that case we cay say that we count about $\dfrac{\lfloor k \rfloor}{k} \geq \dfrac 1 2$ of all points. Thus we will finish in O(log n) steps.
+
+Implementation
+
+Here is simple function which calculates number of integer points (x; y) such for 0 ≤ x < n and 0 < y ≤ ⌊kx + b⌋:
+
+    int count_lattices(Fraction k, Fraction b, long long n) {
+        auto fk = k.floor();
+        auto fb = b.floor();
+        auto cnt = 0LL;
+        if (k >= 1 || b >= 1) {
+            cnt += (fk * (n - 1) + 2 * fb) * n / 2;
+            k -= fk;
+            b -= fb;
+        }
+        auto t = k * n + b;
+        auto ft = t.floor();
+        if (ft >= 1) {
+            cnt += count_lattices(1 / k, (t - t.floor()) / k, t.floor());
+        }
+        return cnt;
+    }
+
+Here Fraction is some class handling rational numbers. On practice it seems that if all denominators and numerators are at most C by absolute value then in the recursive calls they will be at most C² if you keep dividing numerators and denominators by their greatest common divisor. Given this assumption we can say that one may use doubles and require accuracy of ε² where ε is accuracy with which k and b are given. That means that in floor one should consider numbers as integer if they differs at most by ε² from an integer.

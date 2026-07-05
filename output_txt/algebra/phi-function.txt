@@ -1,0 +1,230 @@
+Euler’s totient function
+
+Euler’s totient function, also known as phi-function ϕ(n), counts the number of integers between 1 and n inclusive, which are coprime to n. Two numbers are coprime if their greatest common divisor equals 1 (1 is considered to be coprime to any number).
+
+Here are values of ϕ(n) for the first few positive integers:
+
+$$\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+\hline
+n & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & 16 & 17 & 18 & 19 & 20 & 21 \\\\ \hline
+\phi(n) & 1 & 1 & 2 & 2 & 4 & 2 & 6 & 4 & 6 & 4 & 10 & 4 & 12 & 6 & 8 & 8 & 16 & 6 & 18 & 8 & 12 \\\\ \hline
+\end{array}$$
+
+Properties
+
+The following properties of Euler totient function are sufficient to calculate it for any number:
+
+- If p is a prime number, then gcd (p, q) = 1 for all 1 ≤ q < p. Therefore we have:
+
+ϕ(p) = p − 1.
+
+- If p is a prime number and k ≥ 1, then there are exactly p^(k)/p numbers between 1 and p^(k) that are divisible by p. Which gives us:
+
+ϕ(p^(k)) = p^(k) − p^(k − 1).
+
+- If a and b are relatively prime, then:
+
+  [(a b) = (a) (b).]
+
+  This relation is not trivial to see. It follows from the Chinese remainder theorem. The Chinese remainder theorem guarantees, that for each 0 ≤ x < a and each 0 ≤ y < b, there exists a unique 0 ≤ z < ab with z ≡ x (mod  a) and z ≡ y (mod  b). It’s not hard to show that z is coprime to ab if and only if x is coprime to a and y is coprime to b. Therefore the amount of integers coprime to ab is equal to product of the amounts of a and b.
+
+- In general, for not coprime a and b, the equation
+
+  [(ab) = (a) (b) ]
+
+  with d = gcd (a, b) holds.
+
+Thus, using the first three properties, we can compute ϕ(n) through the factorization of n (decomposition of n into a product of its prime factors). If n = p₁^(a₁) ⋅ p₂^(a₂)⋯p_(k)^(a_(k)), where p_(i) are prime factors of n,
+
+$$\begin{align}
+\phi (n) &= \phi ({p_1}^{a_1}) \cdot \phi ({p_2}^{a_2}) \cdots  \phi ({p_k}^{a_k}) \\\\
+&= \left({p_1}^{a_1} - {p_1}^{a_1 - 1}\right) \cdot \left({p_2}^{a_2} - {p_2}^{a_2 - 1}\right) \cdots \left({p_k}^{a_k} - {p_k}^{a_k - 1}\right) \\\\
+&= p_1^{a_1} \cdot \left(1 - \frac{1}{p_1}\right) \cdot p_2^{a_2} \cdot \left(1 - \frac{1}{p_2}\right) \cdots p_k^{a_k} \cdot \left(1 - \frac{1}{p_k}\right) \\\\
+&= n \cdot \left(1 - \frac{1}{p_1}\right) \cdot \left(1 - \frac{1}{p_2}\right) \cdots \left(1 - \frac{1}{p_k}\right)
+\end{align}$$
+
+Implementation
+
+Here is an implementation using factorization in $O(\sqrt{n})$:
+
+    int phi(int n) {
+        int result = n;
+        for (int i = 2; i * i <= n; i++) {
+            if (n % i == 0) {
+                while (n % i == 0)
+                    n /= i;
+                result -= result / i;
+            }
+        }
+        if (n > 1)
+            result -= result / n;
+        return result;
+    }
+
+Euler totient function from 1 to n in O(nlog log n)
+
+If we need the totient of all numbers between 1 and n, then factorizing all n numbers is not efficient. We can use the same idea as the Sieve of Eratosthenes. It is still based on the property shown above, but instead of updating the temporary result for each prime factor for each number, we find all prime numbers and for each one update the temporary results of all numbers that are divisible by that prime number.
+
+Since this approach is basically identical to the Sieve of Eratosthenes, the complexity will also be the same: O(nlog log n)
+
+    void phi_1_to_n(int n) {
+        vector<int> phi(n + 1);
+        for (int i = 0; i <= n; i++)
+            phi[i] = i;
+        
+        for (int i = 2; i <= n; i++) {
+            if (phi[i] == i) {
+                for (int j = i; j <= n; j += i)
+                    phi[j] -= phi[j] / i;
+            }
+        }
+    }
+
+Finding the totient from L to R using the segmented sieve
+
+If we need the totient of all numbers between L and R, we can use the segmented sieve approach.
+
+The algorithm first precomputes all primes up to $\sqrt{R}$ using a linear sieve in $O(\sqrt{R})$ time and space. For each number in the range [L, R], it then applies the factorization-based ϕ formula by iterating over these primes. We maintain a remainder array to track the unfactored part of each number. If a remainder is still greater than 1 after processing all small primes, it indicates a large prime factor greater than $\sqrt{R}$, which is handled in a final pass. The overall complexity for the range computation is $O((R - L + 1) \log \log R) + \sqrt{R}$.
+
+    const long long MAX_RANGE = 1e6 + 6;
+    vector<long long> primes;
+    long long phi[MAX_RANGE], rem[MAX_RANGE];
+
+    vector<int> linear_sieve(int n) { 
+        vector<bool> composite(n + 1, 0);
+        vector<int> prime;
+
+        // 0 and 1 are not composite (nor prime)
+        composite[0] = composite[1] = 1;
+
+        for(int i = 2; i <= n; i++) {
+            if(!composite[i]) prime.push_back(i);
+            for(int j = 0; j < prime.size() && i * prime[j] <= n; j++) {
+                composite[i * prime[j]] = true;
+                if(i % prime[j] == 0) break;
+            }
+        }
+        return prime;
+    }
+
+    // To get the value of phi(x) for L <= x <= R, use phi[x - L].
+    void segmented_phi(long long L, long long R) { 
+        for(long long i = L; i <= R; i++) {
+            rem[i - L] = i;
+            phi[i - L] = i;
+        }
+
+        for(long long i : primes) {
+            for(long long j = max(i * i, (L + i - 1) / i * i); j <= R; j += i) {
+                phi[j - L] -= phi[j - L] / i;
+                while(rem[j - L] % i == 0) rem[j - L] /= i;
+            }
+        }
+
+        for(long long i = 0; i < R - L + 1; i++) {
+            if(rem[i] > 1) phi[i] -= phi[i] / rem[i];
+        }
+    }
+
+Divisor sum property
+
+This interesting property was established by Gauss:
+
+∑_(d|n)ϕ(d) = n
+
+Here the sum is over all positive divisors d of n.
+
+For instance the divisors of 10 are 1, 2, 5 and 10. Hence ϕ(1) + ϕ(2) + ϕ(5) + ϕ(10) = 1 + 1 + 4 + 4 = 10.
+
+Finding the totient from 1 to n using the divisor sum property
+
+The divisor sum property also allows us to compute the totient of all numbers between 1 and n. This implementation is a little simpler than the previous implementation based on the Sieve of Eratosthenes, however also has a slightly worse complexity: O(nlog n)
+
+    void phi_1_to_n(int n) {
+        vector<int> phi(n + 1);
+        phi[0] = 0;
+        phi[1] = 1;
+        for (int i = 2; i <= n; i++)
+            phi[i] = i - 1;
+        
+        for (int i = 2; i <= n; i++)
+            for (int j = 2 * i; j <= n; j += i)
+                  phi[j] -= phi[i];
+    }
+
+Application in Euler’s theorem
+
+The most famous and important property of Euler’s totient function is expressed in Euler’s theorem:
+
+a^(ϕ(m)) ≡ 1 (mod  m)  if a and m are relatively prime.
+
+In the particular case when m is prime, Euler’s theorem turns into Fermat’s little theorem:
+
+a^(m − 1) ≡ 1 (mod  m)
+
+Euler’s theorem and Euler’s totient function occur quite often in practical applications, for example both are used to compute the modular multiplicative inverse.
+
+As immediate consequence we also get the equivalence:
+
+a^(n) ≡ a^(n mod  ϕ(m)) (mod  m)
+
+This allows computing x^(n) mod  m for very big n, especially if n is the result of another computation, as it allows to compute n under a modulo.
+
+Group Theory
+
+ϕ(n) is the order of the multiplicative group mod n (ℤ/nℤ)^(×), that is the group of units (elements with multiplicative inverses). The elements with multiplicative inverses are precisely those coprime to n.
+
+The multiplicative order of an element a mod n, denoted ord_(n)(a), is the smallest k > 0 such that a^(k) ≡ 1 (mod  n). ord_(n)(a) is the size of the subgroup generated by a, so by Lagrange’s Theorem, the multiplicative order of any a must divide ϕ(n). If the multiplicative order of a is ϕ(n), the largest possible, then a is a primitive root and the group is cyclic by definition.
+
+Generalization
+
+There is a less known version of the last equivalence, that allows computing x^(n) mod  m efficiently for not coprime x and m. For arbitrary x, m and n ≥ log₂m:
+
+x^(n) ≡ x^(ϕ(m) + [n mod  ϕ(m)]) mod  m
+
+Proof:
+
+Let p₁, …, p_(t) be common prime divisors of x and m, and k_(i) their exponents in m. With those we define a = p₁^(k₁)…p_(t)^(k_(t)), which makes $\frac{m}{a}$ coprime to x. And let k be the smallest number such that a divides x^(k). Assuming n ≥ k, we can write:
+
+$$\begin{align}x^n \bmod m &= \frac{x^k}{a}ax^{n-k}\bmod m \\
+&= \frac{x^k}{a}\left(ax^{n-k}\bmod m\right) \bmod m \\
+&= \frac{x^k}{a}\left(ax^{n-k}\bmod a \frac{m}{a}\right) \bmod m \\
+&=\frac{x^k}{a} a \left(x^{n-k} \bmod \frac{m}{a}\right)\bmod m \\
+&= x^k\left(x^{n-k} \bmod \frac{m}{a}\right)\bmod m
+\end{align}$$
+
+The equivalence between the third and forth line follows from the fact that ab mod  ac = a(b mod  c). Indeed if b = cd + r with r < c, then ab = acd + ar with ar < ac.
+
+Since x and $\frac{m}{a}$ are coprime, we can apply Euler’s theorem and get the efficient (since k is very small; in fact k ≤ log₂m) formula:
+
+$$x^n \bmod m = x^k\left(x^{n-k \bmod \phi(\frac{m}{a})} \bmod \frac{m}{a}\right)\bmod m.$$
+
+This formula is difficult to apply, but we can use it to analyze the behavior of x^(n) mod  m. We can see that the sequence of powers (x¹ mod  m, x² mod  m, x³ mod  m, …) enters a cycle of length $\phi\left(\frac{m}{a}\right)$ after the first k (or less) elements. $\phi\left(\frac{m}{a}\right)$ divides ϕ(m) (because a and $\frac{m}{a}$ are coprime we have $\phi(a) \cdot \phi\left(\frac{m}{a}\right) = \phi(m)$), therefore we can also say that the period has length ϕ(m). And since ϕ(m) ≥ log₂m ≥ k, we can conclude the desired, much simpler, formula:
+
+x^(n) ≡ x^(ϕ(m))x^((n − ϕ(m)) mod  ϕ(m)) mod  m ≡ x^(ϕ(m) + [n mod  ϕ(m)]) mod  m.
+
+Practice Problems
+
+- SPOJ #4141 “Euler Totient Function” [Difficulty: CakeWalk]
+- UVA #10179 “Irreducible Basic Fractions” [Difficulty: Easy]
+- UVA #10299 “Relatives” [Difficulty: Easy]
+- UVA #11327 “Enumerating Rational Numbers” [Difficulty: Medium]
+- TIMUS #1673 “Admission to Exam” [Difficulty: High]
+- UVA 10990 - Another New Function
+- Codechef - Golu and Sweetness
+- SPOJ - LCM Sum
+- GYM - Simple Calculations (F)
+- UVA 13132 - Laser Mirrors
+- SPOJ - GCDEX
+- UVA 12995 - Farey Sequence
+- SPOJ - Totient in Permutation (easy)
+- LOJ - Mathematically Hard
+- SPOJ - Totient Extreme
+- SPOJ - Playing with GCD
+- SPOJ - G Force
+- SPOJ - Smallest Inverse Euler Totient Function
+- Codeforces - Power Tower
+- Kattis - Exponial
+- LeetCode - 372. Super Pow
+- Codeforces - The Holmes Children
+- Codeforces - Small GCD

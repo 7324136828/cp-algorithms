@@ -1,0 +1,202 @@
+Chinese Remainder Theorem
+
+The Chinese Remainder Theorem (which will be referred to as CRT in the rest of this article) was discovered by Chinese mathematician Sun Zi.
+
+Formulation
+
+Let m = m₁ ⋅ m₂⋯m_(k), where m_(i) are pairwise coprime. In addition to m_(i), we are also given a system of congruences
+
+$$\left\{\begin{array}{rcl}
+    a & \equiv & a_1 \pmod{m_1} \\
+    a & \equiv & a_2 \pmod{m_2} \\
+      & \vdots & \\
+    a & \equiv & a_k \pmod{m_k}
+\end{array}\right.$$
+
+where a_(i) are some given constants. The original form of CRT then states that the given system of congruences always has one and exactly one solution modulo m.
+
+E.g. the system of congruences
+
+$$\left\{\begin{array}{rcl}
+    a & \equiv & 2 \pmod{3} \\
+    a & \equiv & 3 \pmod{5} \\
+    a & \equiv & 2 \pmod{7}
+\end{array}\right.$$
+
+has the solution 23 modulo 105, because 23 mod  3 = 2, 23 mod  5 = 3, and 23 mod  7 = 2. We can write down every solution as 23 + 105 ⋅ k for k ∈ ℤ.
+
+Corollary
+
+A consequence of the CRT is that the equation
+
+x ≡ a (mod  m)
+
+is equivalent to the system of equations
+
+$$\left\{\begin{array}{rcl}
+    x & \equiv & a_1 \pmod{m_1} \\
+      & \vdots & \\
+    x & \equiv & a_k \pmod{m_k}
+\end{array}\right.$$
+
+(As above, assume that m = m₁m₂⋯m_(k) and m_(i) are pairwise coprime).
+
+Solution for Two Moduli
+
+Consider a system of two equations for coprime m₁, m₂:
+
+$$
+\left\{\begin{align}
+    a &\equiv a_1 \pmod{m_1} \\
+    a &\equiv a_2 \pmod{m_2} \\
+\end{align}\right.
+$$
+
+We want to find a solution for a (mod  m₁m₂). Using the Extended Euclidean Algorithm we can find Bézout coefficients n₁, n₂ such that
+
+n₁m₁ + n₂m₂ = 1.
+
+In fact n₁ and n₂ are just the modular inverses of m₁ and m₂ modulo m₂ and m₁. We have n₁m₁ ≡ 1 (mod  m₂) so n₁ ≡ m₁⁻¹ (mod  m₂), and vice versa n₂ ≡ m₂⁻¹ (mod  m₁).
+
+With those two coefficients we can define a solution:
+
+a = a₁n₂m₂ + a₂n₁m₁ mod  m₁m₂
+
+It’s easy to verify that this is indeed a solution by computing a mod  m₁ and a mod  m₂.
+
+$$
+\begin{array}{rcll}
+a & \equiv & a_1 n_2 m_2 + a_2 n_1 m_1 & \pmod{m_1}\\
+  & \equiv & a_1 (1 - n_1 m_1) + a_2 n_1 m_1 & \pmod{m_1}\\
+  & \equiv & a_1 - a_1 n_1 m_1 + a_2 n_1 m_1 & \pmod{m_1}\\
+  & \equiv & a_1 & \pmod{m_1}
+\end{array}
+$$
+
+Notice, that the Chinese Remainder Theorem also guarantees, that only 1 solution exists modulo m₁m₂. This is also easy to prove.
+
+Lets assume that you have two different solutions x and y. Because x ≡ a_(i) (mod  m_(i)) and y ≡ a_(i) (mod  m_(i)), it follows that x − y ≡ 0 (mod  m_(i)) and therefore x − y ≡ 0 (mod  m₁m₂) or equivalently x ≡ y (mod  m₁m₂). So x and y are actually the same solution.
+
+Solution for General Case
+
+Inductive Solution
+
+As m₁m₂ is coprime to m₃, we can inductively repeatedly apply the solution for two moduli for any number of moduli. First you compute b₂ := a (mod  m₁m₂) using the first two congruences, then you can compute b₃ := a (mod  m₁m₂m₃) using the congruences a ≡ b₂ (mod  m₁m₂) and a ≡ a₃ (mod  m₃), etc.
+
+Direct Construction
+
+A direct construction similar to Lagrange interpolation is possible.
+
+Let M_(i) := ∏_(i ≠ j)m_(j), the product of all moduli but m_(i), and N_(i) the modular inverses N_(i) := M_(i)⁻¹ mod  m_(i). Then a solution to the system of congruences is:
+
+$$a \equiv \sum_{i=1}^k a_i M_i N_i \pmod{m_1 m_2 \cdots m_k}$$
+
+We can check this is indeed a solution, by computing a mod  m_(i) for all i. Because M_(j) is a multiple of m_(i) for i ≠ j we have
+
+$$\begin{array}{rcll}
+a & \equiv & \sum_{j=1}^k a_j M_j N_j & \pmod{m_i} \\
+  & \equiv & a_i M_i N_i              & \pmod{m_i} \\
+  & \equiv & a_i M_i M_i^{-1}         & \pmod{m_i} \\
+  & \equiv & a_i                      & \pmod{m_i}
+\end{array}$$
+
+Implementation
+
+    struct Congruence {
+        long long a, m;
+    };
+
+    long long chinese_remainder_theorem(vector<Congruence> const& congruences) {
+        long long M = 1;
+        for (auto const& congruence : congruences) {
+            M *= congruence.m;
+        }
+
+        long long solution = 0;
+        for (auto const& congruence : congruences) {
+            long long a_i = congruence.a;
+            long long M_i = M / congruence.m;
+            long long N_i = mod_inv(M_i, congruence.m);
+            solution = (solution + a_i * M_i % M * N_i) % M;
+        }
+        return solution;
+    }
+
+Solution for not coprime moduli
+
+As mentioned, the algorithm above only works for coprime moduli m₁, m₂, …m_(k).
+
+In the not coprime case, a system of congruences has exactly one solution modulo lcm(m₁, m₂, …, m_(k)), or has no solution at all.
+
+E.g. in the following system, the first congruence implies that the solution is odd, and the second congruence implies that the solution is even. It’s not possible that a number is both odd and even, therefore there is clearly no solution.
+
+$$\left\{\begin{align}
+    a & \equiv 1 \pmod{4} \\
+    a & \equiv 2 \pmod{6}
+\end{align}\right.$$
+
+It is pretty simple to determine if a system has a solution. And if it has one, we can use the original algorithm to solve a slightly modified system of congruences.
+
+A single congruence a ≡ a_(i) (mod  m_(i)) is equivalent to the system of congruences a ≡ a_(i) (mod  p_(j)^(n_(j))) where p₁^(n₁)p₂^(n₂)⋯p_(k)^(n_(k)) is the prime factorization of m_(i).
+
+With this fact, we can modify the system of congruences into a system, that only has prime powers as moduli. E.g. the above system of congruences is equivalent to:
+
+$$\left\{\begin{array}{ll}
+    a \equiv 1          & \pmod{4} \\
+    a \equiv 2 \equiv 0 & \pmod{2} \\
+    a \equiv 2          & \pmod{3}
+\end{array}\right.$$
+
+Because originally some moduli had common factors, we will get some congruences moduli based on the same prime, however possibly with different prime powers.
+
+You can observe, that the congruence with the highest prime power modulus will be the strongest congruence of all congruences based on the same prime number. Either it will give a contradiction with some other congruence, or it will imply already all other congruences.
+
+In our case, the first congruence a ≡ 1 (mod  4) implies a ≡ 1 (mod  2), and therefore contradicts the second congruence a ≡ 0 (mod  2). Therefore this system of congruences has no solution.
+
+If there are no contradictions, then the system of equation has a solution. We can ignore all congruences except the ones with the highest prime power moduli. These moduli are now coprime, and therefore we can solve this one with the algorithm discussed in the sections above.
+
+E.g. the following system has a solution modulo lcm(10, 12) = 60.
+
+$$\left\{\begin{align}
+    a & \equiv 3 \pmod{10} \\
+    a & \equiv 5 \pmod{12}
+\end{align}\right.$$
+
+The system of congruence is equivalent to the system of congruences:
+
+$$\left\{\begin{align}
+    a & \equiv 3 \equiv 1 \pmod{2} \\
+    a & \equiv 3 \equiv 3 \pmod{5} \\
+    a & \equiv 5 \equiv 1 \pmod{4} \\
+    a & \equiv 5 \equiv 2 \pmod{3}
+\end{align}\right.$$
+
+The only congruence with same prime modulo are a ≡ 1 (mod  4) and a ≡ 1 (mod  2). The first one already implies the second one, so we can ignore the second one, and solve the following system with coprime moduli instead:
+
+$$\left\{\begin{align}
+    a & \equiv 3 \equiv 3 \pmod{5} \\
+    a & \equiv 5 \equiv 1 \pmod{4} \\
+    a & \equiv 5 \equiv 2 \pmod{3}
+\end{align}\right.$$
+
+It has the solution 53 (mod  60), and indeed 53 mod  10 = 3 and 53 mod  12 = 5.
+
+Garner’s Algorithm
+
+Another consequence of the CRT is that we can represent big numbers using an array of small integers.
+
+Instead of doing a lot of computations with very large numbers numbers, which might be expensive (think of doing divisions with 1000-digit numbers), you can pick a couple of coprime moduli and represent the large number as a system of congruences, and perform all operations on the system of equations. Any number a less than m₁m₂⋯m_(k) can be represented as an array a₁, …, a_(k), where a ≡ a_(i) (mod  m_(i)).
+
+By using the above algorithm, you can again reconstruct the large number whenever you need it.
+
+Alternatively you can represent the number in the mixed radix representation:
+
+a = x₁ + x₂m₁ + x₃m₁m₂ + … + x_(k)m₁⋯m_(k − 1) with x_(i) ∈ [0, m_(i))
+
+Garner’s algorithm, which is discussed in the dedicated article Garner’s algorithm, computes the coefficients x_(i). And with those coefficients you can restore the full number.
+
+Practice Problems:
+
+- Google Code Jam - Golf Gophers
+- Hackerrank - Number of sequences
+- Codeforces - Remainders Game
